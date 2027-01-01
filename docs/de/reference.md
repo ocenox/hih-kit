@@ -6,7 +6,7 @@ Methode, Formate und Regeln stehen in [hih-spec](https://github.com/ocenox/hih-s
 
 ## Stand
 
-**hih-kit 0.13 erfüllt hih-spec 0.7.12**, alle 159 Konformitätsfälle (schema, transition, message, work_item, annotation, lint). Pro Projekt arbeitet das Kit im **lokalen Modus** (Dateien im Repository) oder im **Server-Modus** gegen hih-server (REST-API `/api/v1`). Dazu kommen der lokale MCP-Server `hih-mcp`, eine GitLab-CI-Vorlage und der Schutz des ADL (hih-spec 0.6, „ADL as guardrail“): Lint-Regel HIH011 im Merge Request und Hooks, durch die Agenten ADRs nur vorschlagen, aber nie annehmen können (strenger Modus pro Projekt mit `adl_protection`, siehe „ADRs und Agenten“). Tree-sitter-Index, das Status-Gate (keine Umsetzung ohne `verified`) und OIDC folgen später.
+**hih-kit 0.13 erfüllt hih-spec 0.7.14**, alle 159 Konformitätsfälle (schema, transition, message, work_item, annotation, lint). Pro Projekt arbeitet das Kit im **lokalen Modus** (Dateien im Repository) oder im **Server-Modus** gegen hih-server (REST-API `/api/v1`). Dazu kommen der lokale MCP-Server `hih-mcp`, eine GitLab-CI-Vorlage und der Schutz des ADL (hih-spec 0.6, „ADL as guardrail“): Lint-Regel HIH011 im Merge Request und Hooks, durch die Agenten ADRs nur vorschlagen, aber nie annehmen können (strenger Modus pro Projekt mit `adl_protection`, siehe „ADRs und Agenten“). Tree-sitter-Index, das Status-Gate (keine Umsetzung ohne `verified`) und OIDC folgen später.
 
 ## Installation
 
