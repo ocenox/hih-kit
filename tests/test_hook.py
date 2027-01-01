@@ -113,7 +113,7 @@ def test_wrapper_without_cli(tmp_path):
 
 def test_plugin_files():
     plugin = json.loads((REPO / "plugin/.claude-plugin/plugin.json").read_text(encoding="utf-8"))
-    assert (plugin["name"], plugin["version"]) == ("hih", "0.12.0")
+    assert (plugin["name"], plugin["version"]) == ("hih", "0.13.0")
     hooks = json.loads((REPO / "plugin/hooks/hooks.json").read_text(encoding="utf-8"))["hooks"]
     assert hooks["PreToolUse"][0]["matcher"] == "Edit|Write|MultiEdit|NotebookEdit|Bash"
     assert hooks["PreToolUse"][0]["hooks"][0]["command"] == "${CLAUDE_PLUGIN_ROOT}/bin/hih-hook pre-tool"

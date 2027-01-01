@@ -44,6 +44,8 @@ class StubServer:
         self.requests: list[dict] = []
         self.ingests: list[dict] = []
         self.lessons: list[dict] = []
+        self.docs: list[dict] | None = []  # None: a server that does not know the call
+        self.check_pending: set[str] = set()
         self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
         self.thread = threading.Thread(target=self.httpd.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True)
 
@@ -100,7 +102,18 @@ class StubServer:
                 self.lessons.append(doc)
                 return 201, {"data": doc}, {}
             if rest == ["adrs"]:
-                return 200, {"data": [{"frontmatter": a} for a in self.store.adl()]}, {}
+                adrs = [{"id": a["id"], "frontmatter": a} for a in self.store.adl()]
+                adrs += [{"id": i, "check_pending": True} for i in sorted(self.check_pending)]
+                return 200, {"data": adrs}, {}
+            if len(rest) == 3 and rest[0] == "adrs" and rest[2] == "checked" and method == "POST":
+                if rest[1] not in self.check_pending:
+                    raise ApiFailure(404, "not_found")
+                self.check_pending.discard(rest[1])
+                return 200, {"data": {"id": rest[1]}}, {}
+            if rest == ["docs"] and method == "PUT" and self.docs is not None:
+                need("ingest")
+                self.docs.append(body)
+                return 200, {"data": {"commit": body["commit"]}}, {}
             if rest == ["ingest"] and method == "POST":
                 need("ingest")
                 problems = validate.errors("annotation-export", body)
@@ -220,6 +233,6 @@ class StubServer:
                 self.end_headers()
                 self.wfile.write(payload)
 
-            do_GET = do_POST = do_PATCH = _do
+            do_GET = do_POST = do_PATCH = do_PUT = _do
 
         return Handler

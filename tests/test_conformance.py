@@ -16,7 +16,7 @@ def test_cases_found():
     assert ROOT is not None, "spec/ submodule is missing (git submodule update --init)"
     kinds = Counter(conformance.run_case(p).kind for p in CASES)
     assert set(kinds) == {"schema", "transition", "message", "work_item", "annotation", "lint"}
-    assert len(CASES) == 157
+    assert len(CASES) == 159
 
 
 @pytest.mark.parametrize("path", CASES, ids=lambda p: str(p.relative_to(ROOT / "conformance")))

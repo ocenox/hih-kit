@@ -700,6 +700,7 @@ def cmd_index(args) -> int:
     for k in ("ingest", "id", "records", "files", "adrs", "status"):
         if k in result:
             print(f"  {k}: {result[k]}")
+    print("  specification: " + ("sent" if remote.push_docs(doc) else "not sent, this server cannot show it yet"))
     return EXIT_OK
 
 

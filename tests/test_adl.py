@@ -6,8 +6,8 @@ import pytest
 from conftest import git_commit_all, write
 
 from hih_cli.main import main
-from hih_core import adl, inbox, lint
-from hih_core.store import LocalStore, RuleError, StoreError, open_store
+from hih_core import inbox, lint
+from hih_core.store import LocalStore, StoreError, open_store
 
 REQ = {"kind": "requirements_agent", "name": "req"}
 HUMAN = {"kind": "human", "name": "petra", "role": "stakeholder"}
@@ -18,13 +18,10 @@ SECTIONS = {
     "falsification_criteria": [{"id": "F-1", "text": "y does not happen."}],
     "applied_decisions": [{"adr": "ADR-0001", "reason": "Persistence"}],
 }
-FAKE = "sha256:" + "f" * 64
 
 
-def _report(digest: str | None = None) -> dict:
-    report: dict = {"commits": ["abc1234"], "lint": {"errors": 0, "warnings": 0}}
-    if digest:
-        report["adl_digest"] = digest
+def _report() -> dict:
+    report = {"commits": ["abc1234"], "lint": {"errors": 0, "warnings": 0}}
     return {"type": "implementation_report", "author": CODER, "body": "done", "report": report}
 
 
@@ -36,15 +33,6 @@ def _verified(project) -> tuple[LocalStore, str]:
     res = store.transition(doc["id"], "verify", HUMAN, reason="fits")
     assert res["status_after"] == "verified"
     return store, doc["id"]
-
-
-def test_digest_ignores_path_order_and_line_endings():
-    a = {"path": "a.md", "frontmatter": {"id": "ADR-0002", "title": "B"}, "body": "\r\n# B\r\n\r\n"}
-    b = {"path": "x.md", "frontmatter": {"title": "A", "id": "ADR-0001"}, "body": "  A\n"}
-    same = [{"frontmatter": {"id": "ADR-0001", "title": "A"}, "body": "A"}, {**a, "body": "# B"}]
-    assert adl.digest([a, b]) == adl.digest(same)
-    assert adl.digest([a, b]) != adl.digest([a, {**b, "body": "A2"}])
-    assert adl.digest([]).startswith("sha256:")
 
 
 def test_adrs_do_not_block_hihs(project, capsys):
@@ -119,14 +107,15 @@ def test_reason_is_optional_for_approvals_only(project):
     assert store.validate_all() == []
 
 
-def test_remote_store_sends_local_digest(remote_project, stub, capsys):
+def test_checks_of_adrs_accepted_on_the_server(remote_project, stub, capsys):
     write(remote_project / ".hih/adl/ADR-0001-repository.md", ADR)
     store = open_store(remote_project)
-    doc = store.new_hih("T", "W", "Y", None, base_commit="abc1234", fields={"work_item": {"key": "23"}})
-    with pytest.raises(RuleError):
-        store.message(doc["id"], _report(FAKE))  # draft: rejected by the server, but sent
-    sent = [r for r in stub.requests if r["method"] == "POST" and r["path"].endswith("/messages")][-1]["body"]
-    assert sent["report"]["adl_digest"] == adl.digest(adl.entries(store)) != FAKE
+    assert store.pending_checks() == []
+    stub.check_pending = {"ADR-0001", "ADR-0099"}  # the second one is not in the working tree yet
+    assert store.pending_checks() == ["ADR-0001"]
+    assert main(["adr", "checked", "ADR-0001"]) == 0 and stub.check_pending == {"ADR-0099"}
+    assert "No ADR left to check" in capsys.readouterr().out
+    assert store.adr_checked(["ADR-0001"]) == []  # unknown to the server: nothing to do there
 
 
 # -- HIH011 -----------------------------------------------------------------------------------------

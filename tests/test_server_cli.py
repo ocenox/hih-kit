@@ -12,6 +12,7 @@ from conftest import git_commit_all, write
 
 from hih_cli.main import main
 from hih_core import credentials, spec, validate, yamlio
+from hih_core.store import LocalStore
 
 KEY = "key-human-0123456789"
 
@@ -119,6 +120,29 @@ def test_index_push(example, stub, monkeypatch, capsys):
     assert validate.errors("annotation-export", sent) == [] and len(sent["adl"]) == 3
     req = [r for r in stub.requests if r["path"].endswith("/ingest")][-1]
     assert req["method"] == "POST" and req["headers"]["authorization"] == "Bearer key-ci-0123456789"
+
+
+def test_index_push_sends_specification(example, stub, monkeypatch, capsys):
+    hih_id = LocalStore.open(example).hih_ids()[0]
+    main(["adr", "revise", "ADR-0002"])
+    _server_example(example, stub, monkeypatch)
+    monkeypatch.setenv("HIH_API_KEY", "key-ci-0123456789")
+    assert main(["index", "--push"]) == 0 and "specification: sent" in capsys.readouterr().out
+    assert [r["frontmatter"]["id"] for r in stub.ingests[-1]["adr_revisions"]] == ["ADR-0002"]
+    sent = stub.docs[-1]
+    assert sent["commit"] == stub.ingests[-1]["commit"] and f'id="{hih_id}"' in sent["html"]
+
+    # HIHs on the server: the page leaves them out and links to them
+    cfg = yamlio.load(example / ".hih" / "config.yml")
+    yamlio.dump(example / ".hih" / "config.yml", {**cfg, "store": "server"})
+    assert main(["index", "--push"]) == 0
+    html = stub.docs[-1]["html"]
+    assert f'href="{stub.url}/hih/HIH-' in html and 'id="hihs"' not in html and 'href="#hihs"' not in html
+    assert "could not be read" not in html
+
+    stub.docs = None  # an older server
+    capsys.readouterr()
+    assert main(["index", "--push"]) == 0 and "cannot show it yet" in capsys.readouterr().out
 
 
 def test_index_push_without_server(example, capsys):

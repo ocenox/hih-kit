@@ -83,6 +83,7 @@ class Model:
     apis: list[api.Api] = field(default_factory=list)
     overview: str | None = None  # `overview.hih.md` as written
     api_stated: bool = True  # False: the project does not say whether it has an API
+    hih_address: str | None = None  # HIHs are on a server: ID appended, this is the address of one
 
     def __post_init__(self) -> None:
         self.known = {a["id"] for a in self.adrs} | {h["id"] for h in self.hihs}
@@ -198,7 +199,7 @@ def read_overview(root: Path) -> str | None:
         raise StoreError(f"{sidecar.OVERVIEW} cannot be read: {e}") from None
 
 
-def collect(store, with_hihs: bool = True) -> Model:
+def collect(store, with_hihs: bool = True, hih_address: str | None = None) -> Model:
     root, config, notes = store.root, store.knowledge_config(), []
     with recorded_blocks() as blocks:
         files = lint.parse_paths(root, lint.project_files(root, config))
@@ -209,7 +210,7 @@ def collect(store, with_hihs: bool = True) -> Model:
         for path, front, body in store.adr_files()
         if isinstance(front, dict) and front.get("id")
     ]
-    hihs_known, apis = True, []
+    hihs_known, apis = with_hihs, []
     try:
         hihs = store.all_hihs() if with_hihs else []
     except StoreError as e:
@@ -239,6 +240,7 @@ def collect(store, with_hihs: bool = True) -> Model:
         apis=apis,
         overview=read_overview(root),
         api_stated="openapi" in store.config(),
+        hih_address=hih_address,
     )
 
 

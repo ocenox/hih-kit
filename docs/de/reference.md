@@ -6,7 +6,7 @@ Methode, Formate und Regeln stehen in [hih-spec](https://github.com/ocenox/hih-s
 
 ## Stand
 
-**hih-kit 0.12 erfüllt hih-spec 0.7.11**, alle 157 Konformitätsfälle (schema, transition, message, work_item, annotation, lint). Pro Projekt arbeitet das Kit im **lokalen Modus** (Dateien im Repository) oder im **Server-Modus** gegen hih-server (REST-API `/api/v1`). Dazu kommen der lokale MCP-Server `hih-mcp`, eine GitLab-CI-Vorlage und der Schutz des ADL (hih-spec 0.6, „ADL as guardrail“): Lint-Regel HIH011 im Merge Request und Hooks, durch die Agenten ADRs nur vorschlagen, aber nie annehmen können (strenger Modus pro Projekt mit `adl_protection`, siehe „ADRs und Agenten“). Tree-sitter-Index, das Status-Gate (keine Umsetzung ohne `verified`) und OIDC folgen später.
+**hih-kit 0.13 erfüllt hih-spec 0.7.12**, alle 159 Konformitätsfälle (schema, transition, message, work_item, annotation, lint). Pro Projekt arbeitet das Kit im **lokalen Modus** (Dateien im Repository) oder im **Server-Modus** gegen hih-server (REST-API `/api/v1`). Dazu kommen der lokale MCP-Server `hih-mcp`, eine GitLab-CI-Vorlage und der Schutz des ADL (hih-spec 0.6, „ADL as guardrail“): Lint-Regel HIH011 im Merge Request und Hooks, durch die Agenten ADRs nur vorschlagen, aber nie annehmen können (strenger Modus pro Projekt mit `adl_protection`, siehe „ADRs und Agenten“). Tree-sitter-Index, das Status-Gate (keine Umsetzung ohne `verified`) und OIDC folgen später.
 
 ## Installation
 
@@ -61,7 +61,7 @@ Alle Befehle arbeiten im nächstgelegenen Verzeichnis mit `.hih/` (vom aktuellen
 | `hih docs [-o <directory>]` | die Spezifikation, die im Code steht, als Markdown nach `docs_folder` (`.hih/config.yml`, Standard `hihSpec`) schreiben, für das Repository (siehe „Lesbare Spezifikation“) |
 | `hih docs --check` | nichts schreiben; Exit-Code `1`, wenn die Dateien nicht zum Code passen; mit `--if-used` geschieht in Projekten, die sie nicht führen, nichts |
 | `hih docs --open`, `hih docs --html <file>` | dasselbe als eine HTML-Seite zum Lesen, mit ADRs, HIHs, Lücken und Suche |
-| `hih index [--push] [--base <commit>]` | den Export erzeugen; mit `--push` an `POST /projects/{slug}/ingest` senden |
+| `hih index [--push] [--base <commit>]` | den Export erzeugen; mit `--push` an den Server senden, zusammen mit der lesbaren Spezifikation |
 | `hih search <text> [--mode fts\|semantic\|hybrid] [--key intent] [--limit n] [--format json]` | Projektwissen durchsuchen: Server-Index plus lokal geänderte Dateien, lokal Volltext |
 | `hih conformance [path]` | die Konformitätsfälle der Spec ausführen |
 
@@ -147,6 +147,8 @@ Basis `<server.url>/api/v1`, `Authorization: Bearer <key>`, JSON. Antworten dür
 | `GET\|POST /projects/{slug}/lessons` | `status`, `lesson new` | Lesson ohne `id`; Antwort Lesson mit `id` |
 | `GET /projects/{slug}/adrs` | `adl_query` ohne lokales ADL | Liste von `{frontmatter, body?, path?}` oder ADR-Frontmatter |
 | `POST /projects/{slug}/ingest` | `index --push` | Body = Annotationsexport |
+| `PUT /projects/{slug}/docs` | `index --push` | `{repository, branch, commit, html}`: die Seite aus `hih docs --html`; bei `store: server` ohne HIHs, ihre IDs führen zum Server |
+| `POST /projects/{slug}/adrs/{key}/checked` | `adr checked` | auf dem Server angenommener ADR wurde geprüft |
 | `GET /projects/{slug}/search?q=&mode=&key=&limit=` | `search`, `knowledge_search` | Liste von Treffern mit `key, value, note?, file, line, symbol?, target_kind, score` (oder `target`) |
 
 Fehler: `{error, guard?, conflicting_hih?, message, details?}`. 422 (Regelverletzung), 409 (`stale_version`) und 403 (Policy oder Scope, ohne Code als `forbidden`) werden zu „rejected: …“ mit Exit-Code 1; 401 (ungültiger Schlüssel), 404, 412 ohne Code (`If-Match` fehlt oder ist falsch) und Verbindungsfehler werden zu Exit-Code 3.

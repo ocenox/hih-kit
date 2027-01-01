@@ -15,10 +15,9 @@ import copy
 import urllib.parse
 from pathlib import Path
 
-from .. import adl as adl_digest
 from .. import credentials, ids, spec, statemachine, validate
 from ..http import ApiError, Client, unwrap
-from .common import MANAGED, StoreError, read_config, server_settings
+from .common import MANAGED, RuleError, StoreError, read_config, server_settings
 from .local import LocalStore, revision_from_document
 
 
@@ -241,10 +240,6 @@ class RemoteStore:
             msg["revision"] = revision_from_document(doc, revised, msg.get("revision"))
         msg.setdefault("hih", hih_id)
         msg.setdefault("hih_version", doc["version"])
-        if msg.get("type") == "implementation_report" and isinstance(msg.get("report"), dict):
-            # optional since hih-spec 0.7.11, but servers of an older spec still require it
-            entries = adl_digest.entries(self._files)
-            msg["report"]["adl_digest"] = adl_digest.report_digest(entries, doc.get("adl_digest"))
         if "author" not in msg and self.default_actor():
             msg["author"] = self.default_actor()
         if msg["hih"] != hih_id:
@@ -286,10 +281,24 @@ class RemoteStore:
         return self._files.has_adl()
 
     def pending_checks(self) -> list[str]:
-        return self._files.pending_checks()
+        """Also ADRs that were accepted on the server; without a connection only the local note."""
+        local = self._files.pending_checks()
+        known = {a["id"] for a in self.adl()}
+        try:
+            mirrored = _items(self.client.get(self._p("projects", self.project, "adrs")).data)
+        except (StoreError, RuleError):
+            mirrored = []
+        return local + [a["id"] for a in mirrored if a.get("check_pending") and a["id"] in known - set(local)]
 
     def adr_checked(self, adr_ids: list[str]) -> list[str]:
-        return self._files.adr_checked(adr_ids)
+        self._files.adr_checked(adr_ids)
+        for adr_id in adr_ids:
+            try:
+                self.client.post(self._p("projects", self.project, "adrs", adr_id, "checked"))
+            except ApiError as e:
+                if e.status not in (404, 405):  # not mirrored yet, or a server without this call
+                    raise
+        return self.pending_checks()
 
     def revisions(self) -> dict[str, tuple[Path, dict, str]]:
         return self._files.revisions()
@@ -355,6 +364,22 @@ class RemoteStore:
     def ingest(self, export: dict) -> dict:
         data = unwrap(self.client.post(self._p("projects", self.project, "ingest"), export).data)
         return data if isinstance(data, dict) else {}
+
+    def push_docs(self, export: dict) -> bool:
+        """Send the readable specification; False if the server is too old to show it."""
+        from ..docs import page
+
+        # a project that keeps its HIHs in files has them in the page, otherwise the server shows them
+        local = self.config().get("store", "local") == "local"
+        text, _ = page.build(self._files, hih_address=None if local else f"{self.server_url}/hih/")
+        body = {k: export[k] for k in ("repository", "branch", "commit") if k in export} | {"html": text}
+        try:
+            self.client.put(self._p("projects", self.project, "docs"), body)
+        except ApiError as e:
+            if e.status in (404, 405):
+                return False
+            raise
+        return True
 
     def search(self, query: str, mode: str = "hybrid", key: str | None = None, limit: int | None = None) -> list[dict]:
         params = {"q": query, "mode": mode, "key": key, "limit": limit}

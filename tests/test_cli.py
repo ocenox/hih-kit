@@ -227,7 +227,7 @@ def test_usage_error_exit_code(project):
 
 def test_conformance_command(capsys):
     assert main(["conformance"]) == 0
-    assert "157/157" in capsys.readouterr().out
+    assert "159/159" in capsys.readouterr().out
 
 
 def test_init_ci(tmp_path, monkeypatch, capsys):

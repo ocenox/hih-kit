@@ -106,6 +106,9 @@ class Client:
     def post(self, path: str, body=None, if_match: str | None = None) -> Response:
         return self.request("POST", path, body=body if body is not None else {}, if_match=if_match)
 
+    def put(self, path: str, body) -> Response:
+        return self.request("PUT", path, body=body)
+
     def patch(self, path: str, body, if_match: str | None = None) -> Response:
         return self.request("PATCH", path, body=body, if_match=if_match)
 

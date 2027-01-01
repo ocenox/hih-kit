@@ -6,7 +6,7 @@ only these records and the ADL frontmatter and text.
 
 from __future__ import annotations
 
-from . import adl, git, lint, spec, validate
+from . import git, lint, spec, validate
 from .annotations import sidecar
 from .store.common import StoreError, now
 
@@ -18,8 +18,13 @@ def repository_name(store) -> str:
     return str(store.config().get("project") or store.root.name)
 
 
-def adl_entries(store) -> list[dict]:
-    return adl.entries(store)
+def _adr_entries(store, files) -> list[dict]:
+    """ADR files as export items; invalid ones are left out."""
+    return [
+        {"path": store.rel(path), "frontmatter": front, "body": body}
+        for path, front, body in files
+        if isinstance(front, dict) and not validate.errors("adr", front)
+    ]
 
 
 def delta_files(root, changed: list[str], config: dict) -> list[str]:
@@ -69,7 +74,9 @@ def build(store, base: str | None = None, include_adl: bool = True) -> dict:
     records = [{**rec, "commit": commit} for rec in lint.effective_records(results, config, lint.exists_in(root))]
     doc["records"] = records
     if include_adl and store.has_adl():
-        doc["adl"] = adl_entries(store)
+        doc["adl"] = _adr_entries(store, store.adr_files())
+        if revisions := _adr_entries(store, store.revisions().values()):
+            doc["adr_revisions"] = revisions
     problems = validate.errors("annotation-export", doc)
     if problems:
         raise StoreError("Export violates annotation-export.schema.json: " + "; ".join(problems[:5]))

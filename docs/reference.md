@@ -6,7 +6,7 @@ Method, formats and rules are in [hih-spec](https://github.com/ocenox/hih-spec),
 
 ## Status
 
-**hih-kit 0.12 fulfills hih-spec 0.7.11**, all 157 conformance cases (schema, transition, message, work_item, annotation, lint). Per project the kit works in **local mode** (files in the repo) or in **server mode** against hih-server (REST API `/api/v1`). In addition there are the local MCP server `hih-mcp`, a GitLab CI template and the protection of the ADL (hih-spec 0.6, "ADL as guardrail"): lint rule HIH011 in the merge request, and hooks that let agents only propose ADRs but never accept them (strict mode per project with `adl_protection`, see "ADRs and agents"). Tree-sitter index, the status gate (no implementation without `verified`) and OIDC follow later.
+**hih-kit 0.13 fulfills hih-spec 0.7.12**, all 159 conformance cases (schema, transition, message, work_item, annotation, lint). Per project the kit works in **local mode** (files in the repo) or in **server mode** against hih-server (REST API `/api/v1`). In addition there are the local MCP server `hih-mcp`, a GitLab CI template and the protection of the ADL (hih-spec 0.6, "ADL as guardrail"): lint rule HIH011 in the merge request, and hooks that let agents only propose ADRs but never accept them (strict mode per project with `adl_protection`, see "ADRs and agents"). Tree-sitter index, the status gate (no implementation without `verified`) and OIDC follow later.
 
 ## Installation
 
@@ -61,7 +61,7 @@ All commands work in the nearest directory with `.hih/` (upwards from the curren
 | `hih docs [-o <directory>]` | write the specification that lives in the code as Markdown to `docs_folder` (`.hih/config.yml`, default `hihSpec`), for the repository (see "Readable specification") |
 | `hih docs --check` | write nothing; exit code `1` if the files do not match the code; with `--if-used` nothing happens in projects that do not keep them |
 | `hih docs --open`, `hih docs --html <file>` | the same as one HTML page for reading, with ADRs, HIHs, gaps and search |
-| `hih index [--push] [--base <commit>]` | build the export; with `--push` send it to `POST /projects/{slug}/ingest` |
+| `hih index [--push] [--base <commit>]` | build the export; with `--push` send it to the server, together with the readable specification |
 | `hih search <text> [--mode fts\|semantic\|hybrid] [--key intent] [--limit n] [--format json]` | search project knowledge: server index plus locally changed files, locally full text |
 | `hih conformance [path]` | run the conformance cases of the spec |
 
@@ -147,6 +147,8 @@ Base `<server.url>/api/v1`, `Authorization: Bearer <key>`, JSON. Responses may b
 | `GET\|POST /projects/{slug}/lessons` | `status`, `lesson new` | lesson without `id`; response lesson with `id` |
 | `GET /projects/{slug}/adrs` | `adl_query` without a local ADL | list of `{frontmatter, body?, path?}` or ADR frontmatter |
 | `POST /projects/{slug}/ingest` | `index --push` | body = annotation export |
+| `PUT /projects/{slug}/docs` | `index --push` | `{repository, branch, commit, html}`: the page of `hih docs --html`; with `store: server` without HIHs, their IDs lead to the server |
+| `POST /projects/{slug}/adrs/{key}/checked` | `adr checked` | ADR accepted on the server has been checked |
 | `GET /projects/{slug}/search?q=&mode=&key=&limit=` | `search`, `knowledge_search` | list of hits with `key, value, note?, file, line, symbol?, target_kind, score` (or `target`) |
 
 Errors: `{error, guard?, conflicting_hih?, message, details?}`. 422 (rule violation), 409 (`stale_version`) and 403 (policy or scope, without a code as `forbidden`) become "rejected: …" with exit code 1; 401 (invalid key), 404, 412 without a code (`If-Match` is missing or wrong) and connection errors become exit code 3.

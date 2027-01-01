@@ -124,7 +124,11 @@ def _href(target: str) -> str:
 
 
 def _ref(model: Model, ident: str) -> str:
-    return f'<a href="#{ident}">{ident}</a>' if ident in model.known else ident
+    if ident in model.known:
+        return f'<a href="#{ident}">{ident}</a>'
+    if model.hih_address and re.fullmatch(r"HIH-[a-z0-9]{6}", ident):
+        return f'<a href="{esc(model.hih_address + ident)}">{ident}</a>'
+    return esc(ident)
 
 
 def _link(e: Entry) -> str:
@@ -369,7 +373,7 @@ def render(model: Model, root: Path) -> str:
             * bool(api_pages)
         ),
         _count(len(model.adrs), "decision", "decisions"),
-        _count(len(model.hihs), "HIH", "HIHs"),
+        *([] if model.hih_address else [_count(len(model.hihs), "HIH", "HIHs")]),
     ]
     main = [
         _page(
@@ -393,14 +397,18 @@ def render(model: Model, root: Path) -> str:
         terms,
         _index_page(model, "decisions", "Decisions", "The architecture decisions that apply to all code.", model.adrs),
         *(_adr_page(model, a) for a in model.adrs),
-        _index_page(model, "hihs", "HIHs", "The changes this code was built with.", model.hihs),
+        *(
+            []
+            if model.hih_address
+            else [_index_page(model, "hihs", "HIHs", "The changes this code was built with.", model.hihs)]
+        ),
         *(_hih_page(model, h) for h in model.hihs),
         *pages,
     ]
     top = [("overview", "Overview"), ("rules", "Rules and boundaries")]
     top += [("api", "API")] if api_pages else []
     top += [("terms", "Domain terms")] if terms else []
-    top += [("decisions", "Decisions"), ("hihs", "HIHs")]
+    top += [("decisions", "Decisions")] + ([] if model.hih_address else [("hihs", "HIHs")])
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -430,6 +438,7 @@ def render(model: Model, root: Path) -> str:
 """
 
 
-def build(store) -> tuple[str, Model]:
-    model = collect(store)
+def build(store, hih_address: str | None = None) -> tuple[str, Model]:
+    """With `hih_address` the HIHs are left out and their IDs lead to the server, where their status is current."""
+    model = collect(store, with_hihs=hih_address is None, hih_address=hih_address)
     return render(model, store.root), model
