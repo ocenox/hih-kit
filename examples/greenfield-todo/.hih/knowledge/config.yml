@@ -1,0 +1,8 @@
+spec: '0.2'
+level: 2
+languages:
+- python
+paths:
+  include:
+  - src/**
+hih_tag_policy: contract

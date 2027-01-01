@@ -1,0 +1,122 @@
+spec_version: 0.2.1
+id: HIH-119ha0
+title: Determine overdue todos in UTC
+status: confirmed
+version: 2
+work_item:
+  system: gitlab
+  key: '#15'
+  level: story
+  title: Determine overdue todos in UTC
+base_commit: 9e2f6a4
+participants:
+  stakeholders:
+  - petra.po
+  developers:
+  - dev.dana
+  architects:
+  - arch.anton
+requirement:
+  what: Open todos whose due date has passed in UTC are marked as overdue.
+  why: 'Successor of HIH-sg5g2f: the first hypothesis failed because of the time zone.'
+acceptance_criteria:
+- id: AC-1
+  pattern: event_driven
+  text: When a user retrieves their open todos, the system shall mark todos whose due date in UTC is before
+    the current time as overdue.
+- id: AC-2
+  pattern: unwanted_behaviour
+  text: If a todo is already completed, then the system shall never mark it as overdue.
+applied_decisions:
+- adr: ADR-0002
+  reason: Comparing the due date is time logic; it caused the falsification of HIH-sg5g2f.
+- adr: ADR-0003
+  reason: The todos are read through the TodoRepository.
+knowledge_context:
+- ref: todo.service.TodoService
+  source: annotation
+- ref: HIH-sg5g2f
+  source: manual
+  note: Falsified, lesson LL-erb9at
+implementation:
+  approach: list_overdue() compares with todo.clock.utc_now(); due dates are normalized to UTC when a todo
+    is created.
+  interfaces:
+  - todo.service.TodoService.list_overdue
+  - todo.clock.utc_now
+  boundaries:
+  - No conversion to user time zones in the service
+  - No file access in the service
+assumptions:
+- Due dates come from the API with a time zone.
+open_questions:
+- id: Q-1
+  text: Does a todo that is due exactly now already count as overdue?
+  resolved: true
+  answer: No, only when the due date is strictly before the current time.
+falsification_criteria:
+- id: F-1
+  text: The hypothesis is falsified if todos that are due today for the user appear as overdue before
+    the due date has passed.
+expected_annotations:
+- target: todo.service.TodoService.list_overdue
+  keys:
+    intent: changed
+    adr:
+    - ADR-0002
+    - ADR-0003
+    invariant:
+    - Completed todos are never overdue
+    hih:
+    - HIH-119ha0
+- target: todo.clock.utc_now
+  keys:
+    intent: required
+    adr:
+    - ADR-0002
+status_log:
+- at: '2026-10-09T13:00:00Z'
+  transition: create
+  from: draft
+  to: draft
+  actor:
+    kind: requirements_agent
+    name: hih-requirements
+  version: 1
+- at: '2026-10-09T15:10:00Z'
+  transition: submit
+  from: draft
+  to: in_review
+  actor:
+    kind: requirements_agent
+    name: hih-requirements
+  version: 2
+- at: '2026-10-10T09:30:00Z'
+  transition: verify
+  from: in_review
+  to: verified
+  actor:
+    kind: human
+    name: petra.po
+    role: stakeholder
+  version: 2
+  note: ADR-0002 is applied, F-1 covers the error from HIH-sg5g2f.
+- at: '2026-10-15T17:20:00Z'
+  transition: implement
+  from: verified
+  to: implemented
+  actor:
+    kind: coding_agent
+    name: hih-coding
+  version: 2
+  note: Message M-4
+- at: '2026-10-16T10:00:00Z'
+  transition: accept
+  from: implemented
+  to: confirmed
+  actor:
+    kind: human
+    name: arch.anton
+    role: architect
+  version: 2
+  note: AC-1 and AC-2 met; F-1 does not occur, not even after 22:00 UTC.

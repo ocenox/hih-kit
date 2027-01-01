@@ -1,0 +1,16 @@
+# CODEOWNERS template of hih-kit (hih-spec 0.6, "ADL as guardrail", docs/annotations.md §8.7).
+#
+# Location in the project: .gitlab/CODEOWNERS (or CODEOWNERS or docs/CODEOWNERS). `hih init --ci` creates it.
+#
+# Only humans accept ADRs, in a merge request of their own. Replace the group below with the actual
+# architects (GitLab group or individual users, e.g. @petra.po).
+#
+# Note for GitLab CE: code owner approvals are not enforced there (only Premium/Ultimate has
+# "Require approval from code owners"). In CE, CODEOWNERS is only a hint in the merge request. Therefore also:
+#   - Protect the default branch (Settings → Repository → Protected branches): push nobody,
+#     merge only maintainers.
+#   - Run the job `hih-lint` from ci/hih.gitlab-ci.yml in the merge request: HIH011 rejects a diff
+#     that changes .hih/adl/ and other code at the same time (`hih lint --diff`).
+#   - The pipeline must succeed for the merge (Settings → Merge requests).
+
+/.hih/adl/ @architects

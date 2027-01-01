@@ -1,0 +1,11 @@
+{
+  "name": "hih",
+  "version": "0.12.0",
+  "description": "Hybrid Implementation Hypothesis (HIH): skills for the four phases, Requirements and Coding Agent, lint hooks for @hih annotations, local MCP server `hih`. Uses the CLI `hih` and `hih-mcp` from hih-kit, local or with hih-server.",
+  "author": {
+    "name": "René Hoyer"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/ocenox/hih-kit",
+  "keywords": ["hih", "requirements", "adr", "lint"]
+}

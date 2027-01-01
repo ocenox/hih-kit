@@ -1,0 +1,74 @@
+- id: M-1
+  hih: HIH-119ha0
+  hih_version: 2
+  type: verification_result
+  author:
+    kind: human
+    name: petra.po
+    role: stakeholder
+  created_at: '2026-10-10T09:30:00Z'
+  verification:
+    phase: 2
+    outcome: approved
+    reason: ADR-0002 is applied, F-1 covers the error from HIH-sg5g2f.
+- id: M-2
+  hih: HIH-119ha0
+  hih_version: 2
+  type: question
+  author:
+    kind: coding_agent
+    name: hih-coding
+  created_at: '2026-10-13T11:05:00Z'
+  body: Shall existing due dates without a time zone be read as UTC or rejected?
+  sections:
+  - assumptions
+- id: M-3
+  hih: HIH-119ha0
+  hih_version: 2
+  type: answer
+  author:
+    kind: requirements_agent
+    name: hih-requirements
+  created_at: '2026-10-13T11:40:00Z'
+  body: Read them as UTC; since version 2 the API only delivers values with a time zone, old data is UTC.
+  in_reply_to: M-2
+- id: M-4
+  hih: HIH-119ha0
+  hih_version: 2
+  type: implementation_report
+  author:
+    kind: coding_agent
+    name: hih-coding
+  created_at: '2026-10-15T17:20:00Z'
+  body: list_overdue() uses utc_now(); due dates without a time zone are read as UTC. Tests for 22:30 UTC
+    added.
+  report:
+    commits:
+    - c58d2e7
+    lint:
+      errors: 0
+      warnings: 0
+    expected_annotations_done:
+    - todo.service.TodoService.list_overdue
+    - todo.clock.utc_now
+- id: M-5
+  hih: HIH-119ha0
+  hih_version: 2
+  type: verification_result
+  author:
+    kind: human
+    name: arch.anton
+    role: architect
+  created_at: '2026-10-16T10:00:00Z'
+  body: Acceptance with the same test users as for HIH-sg5g2f.
+  verification:
+    phase: 4
+    outcome: confirmed
+    reason: AC-1 and AC-2 met; F-1 does not occur, not even after 22:00 UTC.
+    criteria:
+    - id: AC-1
+      result: met
+    - id: AC-2
+      result: met
+    - id: F-1
+      result: not_met

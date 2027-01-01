@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Starts the local MCP server of hih-kit (stdio) for Claude Code.
+#
+# Search as in bin/hih-hook: $HIH_VENV/bin/hih-mcp, then .venv/bin/hih-mcp in the project, then `hih-mcp` in PATH.
+# If the program or the extra [mcp] is missing, there is a note on stderr and a non-zero exit code;
+# Claude Code then shows the server as not connected, and the skills fall back to the CLI.
+set -u
+
+project="${CLAUDE_PROJECT_DIR:-$PWD}"
+export HIH_PROJECT_DIR="${HIH_PROJECT_DIR:-$project}"
+
+candidates=()
+[[ -n "${HIH_VENV:-}" ]] && candidates+=("${HIH_VENV}/bin/hih-mcp")
+candidates+=("${project}/.venv/bin/hih-mcp" "./.venv/bin/hih-mcp")
+
+for c in "${candidates[@]}"; do
+  if [[ -x "$c" ]]; then
+    exec "$c" "$@"
+  fi
+done
+if command -v hih-mcp >/dev/null 2>&1; then
+  exec hih-mcp "$@"
+fi
+
+hih=""
+for c in ${HIH_VENV:+"${HIH_VENV}/bin/hih"} "${project}/.venv/bin/hih"; do
+  [[ -x "$c" ]] && hih="$c" && break
+done
+if [[ -n "$hih" ]]; then
+  echo "hih-kit: 'hih-mcp' not found although the CLI is installed ($hih). The extra [mcp] is missing; install it with: $(dirname "$hih")/pip install 'hih-kit[mcp] @ git+https://github.com/ocenox/hih-kit.git'" >&2
+else
+  echo "hih-kit: 'hih-mcp' not found (HIH_VENV, .venv/bin/hih-mcp or PATH). Install it with: python3 -m venv .venv && .venv/bin/pip install 'hih-kit[mcp] @ git+https://github.com/ocenox/hih-kit.git' or export HIH_VENV=/path/to/.venv" >&2
+fi
+exit 3

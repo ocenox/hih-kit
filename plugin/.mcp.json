@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "hih": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/bin/hih-mcp",
+      "args": []
+    }
+  }
+}

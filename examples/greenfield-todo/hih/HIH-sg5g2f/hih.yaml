@@ -1,0 +1,91 @@
+spec_version: 0.2.1
+id: HIH-sg5g2f
+title: Highlight overdue todos
+status: falsified
+version: 1
+work_item:
+  system: gitlab
+  key: '#12'
+  level: story
+  title: Highlight overdue todos
+base_commit: 4b1e9c2
+participants:
+  stakeholders:
+  - petra.po
+  developers:
+  - dev.dana
+  architects:
+  - arch.anton
+requirement:
+  what: Open todos whose due date has passed are marked as overdue.
+  why: Users miss due tasks in long lists.
+acceptance_criteria:
+- id: AC-1
+  pattern: event_driven
+  text: When a user retrieves their open todos, the system shall mark todos whose due date has passed as
+    overdue.
+applied_decisions:
+- adr: ADR-0003
+  reason: The todos are read through the TodoRepository, not from the file.
+implementation:
+  approach: Extend TodoService with list_overdue().
+  interfaces:
+  - todo.service.TodoService.list_overdue
+  boundaries:
+  - No file access in the service
+falsification_criteria:
+- id: F-1
+  text: The hypothesis is falsified if todos that are due today for the user appear as overdue.
+expected_annotations:
+- target: todo.service.TodoService.list_overdue
+  keys:
+    intent: required
+    adr:
+    - ADR-0003
+status_log:
+- at: '2026-10-01T08:10:00Z'
+  transition: create
+  from: draft
+  to: draft
+  actor:
+    kind: requirements_agent
+    name: hih-requirements
+  version: 1
+- at: '2026-10-01T15:30:00Z'
+  transition: submit
+  from: draft
+  to: in_review
+  actor:
+    kind: requirements_agent
+    name: hih-requirements
+  version: 1
+- at: '2026-10-02T09:00:00Z'
+  transition: verify
+  from: in_review
+  to: verified
+  actor:
+    kind: human
+    name: petra.po
+    role: stakeholder
+  version: 1
+  note: Requirement and criteria are clear; ADR-0003 applies.
+- at: '2026-10-06T16:45:00Z'
+  transition: implement
+  from: verified
+  to: implemented
+  actor:
+    kind: coding_agent
+    name: hih-coding
+  version: 1
+  note: Message M-2
+- at: '2026-10-08T10:20:00Z'
+  transition: falsify
+  from: implemented
+  to: falsified
+  actor:
+    kind: human
+    name: petra.po
+    role: stakeholder
+  version: 1
+  note: F-1 occurs. After 22:00 UTC todos that are due today appear as overdue, because the comparison uses
+    local server time.

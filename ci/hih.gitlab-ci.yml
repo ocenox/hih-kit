@@ -1,0 +1,88 @@
+# GitLab CI template of hih-kit: lint of the @hih annotations (Code Quality report), check of the generated
+# specification (`hih docs`) and index push to hih-server.
+#
+# Include it in the .gitlab-ci.yml of the project, e.g.:
+#
+#   include:
+#     - remote: https://raw.githubusercontent.com/ocenox/hih-kit/main/ci/hih.gitlab-ci.yml
+#
+# CI/CD variables (Settings → CI/CD → Variables):
+#   HIH_API_KEY      key with scope `ingest` (actor kind `service`), masked and protected. Only for hih-index.
+#   HIH_KIT_PIP      pip source for hih-kit (default: GitHub, branch main).
+#   HIH_PROJECT_DIR  directory with .hih/ relative to the repository (default: .).
+#   HIH_LINT_ARGS    additional arguments for `hih lint` (e.g. `--hih HIH-xxxxxx`).
+#   HIH_INDEX_ARGS   additional arguments for `hih index --push` (e.g. `--base $CI_COMMIT_BEFORE_SHA`).
+#
+# HIH011 (hih-spec 0.6, "ADL as guardrail"): in the merge request `hih-lint` runs with `--diff` against the
+# target branch. If the diff changes `.hih/adl/` and other code at the same time, HIH011 reports an error per ADL
+# file and the job fails; ADRs only come through an MR of their own. Without a merge request (branch pipeline)
+# there is no diff, and HIH011 is skipped. In addition `/.hih/adl/` in CODEOWNERS (ci/CODEOWNERS.example)
+# and, with GitLab CE, a protected default branch with merge only by maintainers.
+#
+# `hih index --push` reads the server URL and the project slug from `.hih/config.yml` (`server.url`, `server.project`).
+
+variables:
+  HIH_KIT_PIP: "git+https://github.com/ocenox/hih-kit.git@main"
+  HIH_PROJECT_DIR: "."
+  HIH_LINT_ARGS: ""
+  HIH_INDEX_ARGS: ""
+
+.hih-kit:
+  variables:
+    GIT_DEPTH: "0"
+  before_script:
+    - python3 -m venv "$CI_PROJECT_DIR/.hih-venv"
+    - '"$CI_PROJECT_DIR/.hih-venv/bin/pip" install --quiet "$HIH_KIT_PIP"'
+    - export PATH="$CI_PROJECT_DIR/.hih-venv/bin:$PATH"
+    - hih --version
+    - cd "$HIH_PROJECT_DIR"
+
+hih-lint:
+  extends: .hih-kit
+  stage: test
+  script:
+    - |
+      if [ -n "${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-}" ]; then
+        git fetch --quiet origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+        set -- --diff "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+      else
+        set --
+      fi
+      status=0
+      hih lint "$@" $HIH_LINT_ARGS --format codeclimate > "$CI_PROJECT_DIR/gl-code-quality-report.json" || status=$?
+      hih lint "$@" $HIH_LINT_ARGS --format text || true
+      exit $status
+  artifacts:
+    when: always
+    reports:
+      codequality: gl-code-quality-report.json
+    paths:
+      - gl-code-quality-report.json
+    expire_in: 1 week
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
+
+# Only for projects that keep the generated specification in the repository (`hih docs`)
+hih-docs:
+  extends: .hih-kit
+  stage: test
+  script:
+    - hih docs --check --if-used
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
+
+hih-index:
+  extends: .hih-kit
+  stage: deploy
+  script:
+    - |
+      if [ -z "${HIH_API_KEY:-}" ]; then
+        echo "hih-index: CI variable HIH_API_KEY is missing (key with scope ingest)"
+        exit 1
+      fi
+    - hih index --push $HIH_INDEX_ARGS
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE != "merge_request_event"
+  resource_group: hih-index

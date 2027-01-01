@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Claude Code hook for hih-kit: calls `hih lint --hook <pre-tool|post-edit|stop>` with the hook JSON on stdin.
+#
+# Search for the CLI: $HIH_VENV/bin/hih, then .venv/bin/hih in the project, then `hih` in PATH.
+# `hih lint --hook` reports errors as {"decision":"block","reason":…} on stdout and ends with exit code 2
+# (rules/lint-rules.yaml). On forbidden access to .hih/adl/ `pre-tool` prints a JSON with
+# hookSpecificOutput.permissionDecision "deny" (exit code 0). Claude Code evaluates JSON only with exit code 0,
+# so this script always ends with 0. If the CLI is missing or the configuration is broken, there is only a note
+# on stderr, so that the agent does not get stuck on a missing tool.
+set -u
+
+mode="${1:-}"
+case "$mode" in
+  pre-tool|post-edit|stop) ;;
+  *) echo "hih-hook: usage: hih-hook pre-tool|post-edit|stop" >&2; exit 0 ;;
+esac
+
+project="${CLAUDE_PROJECT_DIR:-$PWD}"
+hih=""
+if [[ -n "${HIH_VENV:-}" && -x "${HIH_VENV}/bin/hih" ]]; then
+  hih="${HIH_VENV}/bin/hih"
+elif [[ -x "${project}/.venv/bin/hih" ]]; then
+  hih="${project}/.venv/bin/hih"
+elif [[ -x "./.venv/bin/hih" ]]; then
+  hih="./.venv/bin/hih"
+elif command -v hih >/dev/null 2>&1; then
+  hih="$(command -v hih)"
+fi
+
+if [[ -z "$hih" ]]; then
+  echo "hih-kit: CLI 'hih' not found (HIH_VENV, .venv/bin/hih or PATH). Lint hook skipped; install with: python3 -m venv .venv && .venv/bin/pip install 'hih-kit @ git+https://github.com/ocenox/hih-kit.git'" >&2
+  exit 0
+fi
+
+errfile="$(mktemp)"
+trap 'rm -f "$errfile"' EXIT
+out="$("$hih" lint --hook "$mode" 2>"$errfile")"
+code=$?
+if [[ -n "$out" ]]; then
+  printf '%s\n' "$out"
+fi
+case "$code" in
+  0|1|2) ;;
+  *)
+    cat "$errfile" >&2
+    echo "hih-hook: 'hih lint --hook $mode' ended with code $code; hook skipped." >&2
+    ;;
+esac
+exit 0

@@ -1,0 +1,24 @@
+id: LL-erb9at
+title: Due date compared with local server time
+status: addressed
+created: '2026-10-08'
+observation:
+  text: The Coding Agent compared `due` with `datetime.now()` without a time zone. Todos that are due today
+    for users in UTC+2 appeared as overdue from 22:00 UTC on.
+  refs:
+  - src/todo/service.py
+  - F-1
+mechanism:
+  kind: assumption_propagation
+root_cause:
+  category: spec_too_vague
+  text: The HIH left open in which time zone to compare; the agent silently assumed the server time.
+    The ADL had no decision on times.
+conflict_with: none
+affected_agent: requirements_agent
+affected_source: adl
+correction: New ADR-0002 "Times are always in UTC internally"; for date and time logic the Requirements
+  Agent actively asks for the time zone and includes ADR-0002 in the HIH.
+check_sprint: 2026-W45
+resulting_adr: ADR-0002
+origin_hih: HIH-sg5g2f
