@@ -14,7 +14,7 @@ import yaml
 from referencing import Registry, Resource
 
 # Version of hih-spec this kit implements (git tag of the `spec/` submodule).
-SPEC_VERSION = "0.7.14"
+SPEC_VERSION = "0.7.15"
 
 _PACKAGED = Path(__file__).resolve().parent / "_spec"
 _REPO = Path(__file__).resolve().parents[2] / "spec"
